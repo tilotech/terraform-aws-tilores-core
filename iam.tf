@@ -61,7 +61,6 @@ data "aws_iam_policy_document" "lambda_core" {
   statement {
     effect = "Allow"
     actions = [
-      "kinesis:ListStreams",
       "cloudwatch:PutMetricData"
     ]
     resources = ["*"]

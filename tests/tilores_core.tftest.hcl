@@ -108,11 +108,39 @@ run "instance_with_every_option_plans" {
         for s in doc.statement : concat(
           [for a in s.actions : can(regex("^(s3|dynamodb|kinesis|sqs|cloudwatch|logs|lambda):[A-Za-z]+$", a))],
           # A wildcard resource only for the actions that cannot be limited to a resource.
-          [contains(s.resources, "*") ? length(setsubtract(s.actions, ["kinesis:ListStreams", "cloudwatch:GetMetricData", "cloudwatch:PutMetricData"])) == 0 : true],
+          [contains(s.resources, "*") ? length(setsubtract(s.actions, ["cloudwatch:GetMetricData", "cloudwatch:PutMetricData"])) == 0 : true],
         )
       ]
     ]))
-    error_message = "The function policies may only name single S3, DynamoDB, Kinesis, SQS, CloudWatch, Logs and Lambda actions, and use a wildcard resource only for listing streams and for metrics."
+    error_message = "The function policies may only name single S3, DynamoDB, Kinesis, SQS, CloudWatch, Logs and Lambda actions, and use a wildcard resource only for metrics."
+  }
+}
+
+# The Kinesis triggers and the core code need no kinesis:ListStreams, see
+# https://docs.aws.amazon.com/lambda/latest/dg/services-kinesis-create.html.
+# Serial assembly stays off, because its Kinesis setup is not part of this check.
+run "kinesis_streams_need_no_list_permission" {
+  command = plan
+
+  variables {
+    rawdata_stream_shard_count      = 1
+    create_entity_stream            = true
+    entity_event_stream_shard_count = 1
+  }
+
+  assert {
+    condition     = !contains(flatten([for s in data.aws_iam_policy_document.lambda_core.statement : s.actions]), "kinesis:ListStreams")
+    error_message = "The core policy must not grant kinesis:ListStreams."
+  }
+
+  assert {
+    condition = anytrue([
+      for s in data.aws_iam_policy_document.lambda_core.statement :
+      contains(s.actions, "kinesis:GetRecords")
+      && contains(s.resources, "arn:aws:kinesis:eu-central-1:123456789012:stream/test-tilores-stream")
+      && !contains(s.resources, "*")
+    ])
+    error_message = "The core policy must grant reading the Kinesis streams on the stream ARNs only."
   }
 }
 
