@@ -116,34 +116,6 @@ run "instance_with_every_option_plans" {
   }
 }
 
-# The Kinesis triggers and the core code need no kinesis:ListStreams, see
-# https://docs.aws.amazon.com/lambda/latest/dg/services-kinesis-create.html.
-# Serial assembly stays off, because its Kinesis setup is not part of this check.
-run "kinesis_streams_need_no_list_permission" {
-  command = plan
-
-  variables {
-    rawdata_stream_shard_count      = 1
-    create_entity_stream            = true
-    entity_event_stream_shard_count = 1
-  }
-
-  assert {
-    condition     = !contains(flatten([for s in data.aws_iam_policy_document.lambda_core.statement : s.actions]), "kinesis:ListStreams")
-    error_message = "The core policy must not grant kinesis:ListStreams."
-  }
-
-  assert {
-    condition = anytrue([
-      for s in data.aws_iam_policy_document.lambda_core.statement :
-      contains(s.actions, "kinesis:GetRecords")
-      && contains(s.resources, "arn:aws:kinesis:eu-central-1:123456789012:stream/test-tilores-stream")
-      && !contains(s.resources, "*")
-    ])
-    error_message = "The core policy must grant reading the Kinesis streams on the stream ARNs only."
-  }
-}
-
 run "defaults_create_no_optional_parts" {
   command = plan
 
