@@ -108,11 +108,11 @@ run "instance_with_every_option_plans" {
         for s in doc.statement : concat(
           [for a in s.actions : can(regex("^(s3|dynamodb|kinesis|sqs|cloudwatch|logs|lambda):[A-Za-z]+$", a))],
           # A wildcard resource only for the actions that cannot be limited to a resource.
-          [contains(s.resources, "*") ? length(setsubtract(s.actions, ["kinesis:ListStreams", "cloudwatch:GetMetricData", "cloudwatch:PutMetricData"])) == 0 : true],
+          [contains(s.resources, "*") ? length(setsubtract(s.actions, ["cloudwatch:GetMetricData", "cloudwatch:PutMetricData"])) == 0 : true],
         )
       ]
     ]))
-    error_message = "The function policies may only name single S3, DynamoDB, Kinesis, SQS, CloudWatch, Logs and Lambda actions, and use a wildcard resource only for listing streams and for metrics."
+    error_message = "The function policies may only name single S3, DynamoDB, Kinesis, SQS, CloudWatch, Logs and Lambda actions, and use a wildcard resource only for metrics."
   }
 }
 
