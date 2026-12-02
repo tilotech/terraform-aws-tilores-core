@@ -136,44 +136,6 @@ module "lambda_assemble_serial" {
   depends_on = [aws_cloudwatch_log_group.lambda_assemble_serial]
 }
 
-module "lambda_remove_connection_ban" {
-  source  = "terraform-aws-modules/lambda/aws"
-  version = "7.2.1"
-
-  function_name = format("%s-remove-connection-ban", local.prefix)
-  handler       = "removeconnectionban"
-  runtime       = "provided.al2023"
-  timeout       = 900
-  memory_size   = 1024
-  architectures = ["arm64"]
-
-  create_package = false
-
-  s3_existing_package = {
-    bucket     = data.aws_s3_object.remove_connection_ban_artifact.bucket
-    key        = data.aws_s3_object.remove_connection_ban_artifact.key
-    version_id = data.aws_s3_object.remove_connection_ban_artifact.version_id
-  }
-
-  layers = concat(
-    [module.lambda_layer_rule_config.lambda_layer_arn],
-    local.has_external_refs ? [aws_lambda_layer_version.ref_lists[0].arn] : []
-  )
-
-  environment_variables = local.core_envs
-
-  attach_policies = true
-  policies = [
-    aws_iam_policy.lambda_core.arn
-  ]
-  number_of_policies = 1
-
-  use_existing_cloudwatch_log_group  = true
-  attach_create_log_group_permission = false
-
-  depends_on = [aws_cloudwatch_log_group.lambda_remove_connection_ban]
-}
-
 module "lambda_scavenger" {
   source  = "terraform-aws-modules/lambda/aws"
   version = "7.2.1"
@@ -208,10 +170,6 @@ module "lambda_scavenger" {
       assemble = {
         principal  = format("logs.%s.amazonaws.com", data.aws_region.current.region)
         source_arn = format("%s:*", aws_cloudwatch_log_group.lambda_assemble.arn)
-      }
-      remove_connection_ban = {
-        principal  = format("logs.%s.amazonaws.com", data.aws_region.current.region)
-        source_arn = format("%s:*", aws_cloudwatch_log_group.lambda_remove_connection_ban.arn)
       }
     },
     var.enable_serial_assembly ? {
@@ -296,13 +254,6 @@ resource "aws_cloudwatch_log_subscription_filter" "assemble_serial_scavenger" {
   filter_pattern  = "\"REMOVE-GARBAGE\""
   log_group_name  = aws_cloudwatch_log_group.lambda_assemble_serial[0].name
   name            = format("%s-%s", local.prefix, "assemble-serial-scavenger")
-}
-
-resource "aws_cloudwatch_log_subscription_filter" "remove_connection_ban_scavenger" {
-  destination_arn = module.lambda_scavenger.lambda_function_arn
-  filter_pattern  = "\"REMOVE-GARBAGE\""
-  log_group_name  = aws_cloudwatch_log_group.lambda_remove_connection_ban.name
-  name            = format("%s-%s", local.prefix, "remove-connection-ban-scavenger")
 }
 
 resource "aws_scheduler_schedule" "scavenger" {

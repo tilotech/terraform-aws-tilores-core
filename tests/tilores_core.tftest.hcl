@@ -96,7 +96,7 @@ run "instance_with_every_option_plans" {
         [aws_s3_bucket.entity.bucket, aws_s3_bucket.execution_plan.bucket, aws_iam_policy.lambda_core.name, aws_iam_policy.lambda_send_usage_data.name],
         [for t in concat([aws_dynamodb_table.entities, aws_dynamodb_table.records, aws_dynamodb_table.rule_index, aws_dynamodb_table.rule_reverse_index], aws_dynamodb_table.review_cases, aws_dynamodb_table.review_decisions) : t.name],
         [for q in concat([aws_sqs_queue.dead_letter_queue, aws_sqs_queue.scavenger_dead_letter_queue], aws_sqs_queue.rawdata, aws_sqs_queue.rawdata_serial, aws_sqs_queue.entity_stream) : q.name],
-        [for g in concat([aws_cloudwatch_log_group.lambda_api, aws_cloudwatch_log_group.lambda_assemble, aws_cloudwatch_log_group.lambda_remove_connection_ban, aws_cloudwatch_log_group.lambda_scavenger, aws_cloudwatch_log_group.lambda_send_usage_data], aws_cloudwatch_log_group.lambda_assemble_serial) : trimprefix(g.name, "/aws/lambda/")],
+        [for g in concat([aws_cloudwatch_log_group.lambda_api, aws_cloudwatch_log_group.lambda_assemble, aws_cloudwatch_log_group.lambda_scavenger, aws_cloudwatch_log_group.lambda_send_usage_data], aws_cloudwatch_log_group.lambda_assemble_serial) : trimprefix(g.name, "/aws/lambda/")],
       ) : startswith(name, "test-tilores-")
     ])
     error_message = "Every bucket, table, queue, log group and policy must be named after the resource prefix, so that several instances fit into one AWS account."
