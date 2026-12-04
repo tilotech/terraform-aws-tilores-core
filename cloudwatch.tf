@@ -29,11 +29,6 @@ moved {
 }
 
 moved {
-  from = module.lambda_remove_connection_ban.aws_cloudwatch_log_group.lambda[0]
-  to   = aws_cloudwatch_log_group.lambda_remove_connection_ban
-}
-
-moved {
   from = module.lambda_scavenger.aws_cloudwatch_log_group.lambda[0]
   to   = aws_cloudwatch_log_group.lambda_scavenger
 }
@@ -57,11 +52,6 @@ resource "aws_cloudwatch_log_group" "lambda_assemble_serial" {
   count = var.enable_serial_assembly ? 1 : 0
 
   name              = "/aws/lambda/${local.prefix}-assemble-serial"
-  retention_in_days = var.cloudwatch_logs_retention_in_days
-}
-
-resource "aws_cloudwatch_log_group" "lambda_remove_connection_ban" {
-  name              = "/aws/lambda/${local.prefix}-remove-connection-ban"
   retention_in_days = var.cloudwatch_logs_retention_in_days
 }
 
