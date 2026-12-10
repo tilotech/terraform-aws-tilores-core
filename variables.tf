@@ -163,8 +163,13 @@ variable "update_records" {
   default     = false
 }
 
+# Deprecated and unused: tilores-core always removes the replaced record version
+# within the assembly of the new one. The variable stays only so that
+# configurations that still set it keep working. It will be removed in a later
+# major version.
+# tflint-ignore: terraform_unused_declarations
 variable "single_assembly_update" {
-  description = "Removes the replaced record version within the assembly of the new one instead of in a separate disassembly. Requires update_records. Keeps the entity IDs of the entities a record moves between and prevents the entity from ever holding two versions of the same record."
+  description = "DEPRECATED and unused. tilores-core always removes the replaced record version within the assembly of the new one, so this setting has no effect. It is kept only so that configurations that still set it keep working, and will be removed in a later major version."
   type        = bool
   default     = false
 }
@@ -295,7 +300,6 @@ locals {
     DYNAMODB_REVIEW_DECISIONS         = var.enable_review ? aws_dynamodb_table.review_decisions[0].name : ""
     DEAD_LETTER_QUEUE                 = aws_sqs_queue.dead_letter_queue.name
     UPDATE_RECORDS                    = var.update_records ? "TRUE" : "FALSE"
-    SINGLE_ASSEMBLY_UPDATE            = var.single_assembly_update ? "TRUE" : "FALSE"
     ENTITY_FILE_COMPRESSION           = var.enable_file_compression ? "gzip" : ""
     PARTIAL_BATCH_RESPONSE            = var.assemble_parallelization_sqs == 0 ? "FALSE" : "TRUE"
     ENTITY_STREAM_OFFLOAD_EXPIRY_DAYS = var.entity_stream_offload_expiry_days
