@@ -4,11 +4,23 @@
 // and creates a Lambda layer with them.
 
 locals {
-  // Parse each external reference: "filename@version"
+  // Parse each external reference: "filename@version". A config may pin one
+  // list at several versions, and may pin one version twice: each distinct
+  // reference is fetched once.
+  //
+  // A list version ("v1", "v2", ...) names one file, <filename>-<version>.json:
+  // tilores-reflists never changes a published version. Any other version (a
+  // release such as "v0-3-1", "latest" or a branch) names a directory holding
+  // a whole release: <version>/<filename>.json. The go-etm loader reads the
+  // layer with the same rule.
   parsed_refs = {
-    for ext in coalesce(var.external_reflists, []) : ext => {
+    for ext in toset(coalesce(var.external_reflists, [])) : ext => {
       filename = split("@", ext)[0]
       version  = split("@", ext)[1]
+      path = (can(regex("^v[1-9][0-9]*$", split("@", ext)[1]))
+        ? format("%s-%s.json", split("@", ext)[0], split("@", ext)[1])
+        : format("%s/%s.json", split("@", ext)[1], split("@", ext)[0])
+      )
     }
   }
 
@@ -20,7 +32,7 @@ data "aws_s3_object" "ref_list_files" {
   for_each = local.parsed_refs
 
   bucket = local.artifacts_bucket
-  key    = format("tilotech/tilores-reflists/%s/%s.json", each.value.version, each.value.filename)
+  key    = format("tilotech/tilores-reflists/%s", each.value.path)
 
   // Terraform strings are Unicode NFC, so the list bytes must never pass
   // through one: body_base64 carries the object bytes unchanged.
@@ -33,7 +45,7 @@ data "aws_s3_object" "ref_list_files" {
 resource "local_sensitive_file" "ref_list_files" {
   for_each = local.has_external_refs ? data.aws_s3_object.ref_list_files : {}
 
-  filename       = "${local.ref_lists_dir}/${local.parsed_refs[each.key].version}/${local.parsed_refs[each.key].filename}.json"
+  filename       = "${local.ref_lists_dir}/${local.parsed_refs[each.key].path}"
   content_base64 = each.value.body_base64
 }
 

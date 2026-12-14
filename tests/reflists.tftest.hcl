@@ -128,3 +128,47 @@ run "no_layer_without_external_reference_lists" {
     error_message = "Without external reference lists there must be no layer."
   }
 }
+
+# One config can pin one list at several versions, in the list-version form
+# (@v3) and the release form (@v0-3-1), and can pin one version twice. Each
+# distinct reference is fetched once, from where tilores-reflists publishes it,
+# and lands in the layer where the go-etm loader reads it.
+run "list_versions_releases_and_duplicates_in_one_config" {
+  command = plan
+
+  variables {
+    external_reflists = [
+      "map-country-code@v3",
+      "map-country-code@v2",
+      "map-country-code@v0-3-1",
+      "map-country-code@v3",
+    ]
+  }
+
+  override_data {
+    target = data.aws_s3_object.ref_list_files
+    values = {
+      body_base64 = "eyJtZXRhIjogeyJoZWFkZXIiOiBbeyJ0eXBlIjogInRva2VuIn0sIHsidHlwZSI6ICJjb25zdHJhaW50In0sIHsidHlwZSI6ICJtYXBwaW5nIn1dfSwgInJvd3MiOiBbWyLgppXgp43gp5wkIiwgIioiLCAia3IiXSwgWyLgpqEiLCAiKiIsICJkIl1dfQo="
+    }
+  }
+
+  assert {
+    condition     = toset(keys(data.aws_s3_object.ref_list_files)) == toset(["map-country-code@v3", "map-country-code@v2", "map-country-code@v0-3-1"])
+    error_message = "Each distinct reference must be fetched once."
+  }
+
+  assert {
+    condition     = data.aws_s3_object.ref_list_files["map-country-code@v3"].key == "tilotech/tilores-reflists/map-country-code-v3.json" && data.aws_s3_object.ref_list_files["map-country-code@v2"].key == "tilotech/tilores-reflists/map-country-code-v2.json"
+    error_message = "A list version must be read from <list>-v<N>.json."
+  }
+
+  assert {
+    condition     = data.aws_s3_object.ref_list_files["map-country-code@v0-3-1"].key == "tilotech/tilores-reflists/v0-3-1/map-country-code.json"
+    error_message = "A release must be read from <release>/<list>.json."
+  }
+
+  assert {
+    condition     = endswith(local_sensitive_file.ref_list_files["map-country-code@v2"].filename, "/map-country-code-v2.json") && endswith(local_sensitive_file.ref_list_files["map-country-code@v0-3-1"].filename, "/v0-3-1/map-country-code.json")
+    error_message = "The layer must hold each list where the go-etm loader reads it."
+  }
+}

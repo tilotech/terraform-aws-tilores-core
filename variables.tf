@@ -260,7 +260,7 @@ variable "cloudwatch_logs_retention_in_days" {
 
 variable "external_reflists" {
   type        = list(string)
-  description = "List of external reference list identifiers (format: filename@version)"
+  description = "List of external reference list identifiers (format: filename@version). A list version (filename@v2) reads the file filename-v2.json; any other version (a release such as v0-3-1, latest or a branch) reads version/filename.json. Duplicates are fetched once."
   default     = []
 
   validation {
