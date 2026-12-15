@@ -130,9 +130,10 @@ run "no_layer_without_external_reference_lists" {
 }
 
 # One config can pin one list at several versions, in the list-version form
-# (@v3) and the release form (@v0-3-1), and can pin one version twice. Each
-# distinct reference is fetched once, from where tilores-reflists publishes it,
-# and lands in the layer where the go-etm loader reads it.
+# (@v3) and the older forms (a release, latest, the major version v0, a branch),
+# and can pin one version twice. Each distinct reference is fetched once, from
+# where tilores-reflists publishes it, and lands in the layer where the go-etm
+# loader reads it. The branch name here starts like a list version.
 run "list_versions_releases_and_duplicates_in_one_config" {
   command = plan
 
@@ -141,6 +142,9 @@ run "list_versions_releases_and_duplicates_in_one_config" {
       "map-country-code@v3",
       "map-country-code@v2",
       "map-country-code@v0-3-1",
+      "map-country-code@latest",
+      "map-country-code@v0",
+      "map-country-code@v1-fix",
       "map-country-code@v3",
     ]
   }
@@ -153,7 +157,7 @@ run "list_versions_releases_and_duplicates_in_one_config" {
   }
 
   assert {
-    condition     = toset(keys(data.aws_s3_object.ref_list_files)) == toset(["map-country-code@v3", "map-country-code@v2", "map-country-code@v0-3-1"])
+    condition     = toset(keys(data.aws_s3_object.ref_list_files)) == toset([for version in ["v3", "v2", "v0-3-1", "latest", "v0", "v1-fix"] : "map-country-code@${version}"])
     error_message = "Each distinct reference must be fetched once."
   }
 
@@ -163,12 +167,18 @@ run "list_versions_releases_and_duplicates_in_one_config" {
   }
 
   assert {
-    condition     = data.aws_s3_object.ref_list_files["map-country-code@v0-3-1"].key == "tilotech/tilores-reflists/v0-3-1/map-country-code.json"
-    error_message = "A release must be read from <release>/<list>.json."
+    condition = alltrue([
+      for version in ["v0-3-1", "latest", "v0", "v1-fix"] :
+      data.aws_s3_object.ref_list_files["map-country-code@${version}"].key == "tilotech/tilores-reflists/${version}/map-country-code.json"
+    ])
+    error_message = "A release, latest, v0 and a branch must be read from <version>/<list>.json."
   }
 
   assert {
-    condition     = endswith(local_sensitive_file.ref_list_files["map-country-code@v2"].filename, "/map-country-code-v2.json") && endswith(local_sensitive_file.ref_list_files["map-country-code@v0-3-1"].filename, "/v0-3-1/map-country-code.json")
+    condition = endswith(local_sensitive_file.ref_list_files["map-country-code@v2"].filename, "/map-country-code-v2.json") && alltrue([
+      for version in ["v0-3-1", "latest", "v0", "v1-fix"] :
+      endswith(local_sensitive_file.ref_list_files["map-country-code@${version}"].filename, "/${version}/map-country-code.json")
+    ])
     error_message = "The layer must hold each list where the go-etm loader reads it."
   }
 }
