@@ -141,6 +141,7 @@ run "list_versions_releases_and_duplicates_in_one_config" {
     external_reflists = [
       "map-country-code@v3",
       "map-country-code@v2",
+      "map-country-code@v12",
       "map-country-code@v0-3-1",
       "map-country-code@latest",
       "map-country-code@v0",
@@ -157,12 +158,15 @@ run "list_versions_releases_and_duplicates_in_one_config" {
   }
 
   assert {
-    condition     = toset(keys(data.aws_s3_object.ref_list_files)) == toset([for version in ["v3", "v2", "v0-3-1", "latest", "v0", "v1-fix"] : "map-country-code@${version}"])
+    condition     = toset(keys(data.aws_s3_object.ref_list_files)) == toset([for version in ["v3", "v2", "v12", "v0-3-1", "latest", "v0", "v1-fix"] : "map-country-code@${version}"])
     error_message = "Each distinct reference must be fetched once."
   }
 
   assert {
-    condition     = data.aws_s3_object.ref_list_files["map-country-code@v3"].key == "tilotech/tilores-reflists/v0/map-country-code.v3.json" && data.aws_s3_object.ref_list_files["map-country-code@v2"].key == "tilotech/tilores-reflists/v0/map-country-code.v2.json"
+    condition = alltrue([
+      for version in ["v3", "v2", "v12"] :
+      data.aws_s3_object.ref_list_files["map-country-code@${version}"].key == "tilotech/tilores-reflists/v0/map-country-code.${version}.json"
+    ])
     error_message = "A list version must be read from v0/<list>.v<N>.json."
   }
 

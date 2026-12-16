@@ -16,8 +16,6 @@ locals {
   // rule.
   parsed_refs = {
     for ext in toset(coalesce(var.external_reflists, [])) : ext => {
-      filename = split("@", ext)[0]
-      version  = split("@", ext)[1]
       path = (can(regex("^v[1-9][0-9]*$", split("@", ext)[1]))
         ? format("v0/%s.%s.json", split("@", ext)[0], split("@", ext)[1])
         : format("%s/%s.json", split("@", ext)[1], split("@", ext)[0])
