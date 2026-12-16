@@ -162,8 +162,8 @@ run "list_versions_releases_and_duplicates_in_one_config" {
   }
 
   assert {
-    condition     = data.aws_s3_object.ref_list_files["map-country-code@v3"].key == "tilotech/tilores-reflists/map-country-code-v3.json" && data.aws_s3_object.ref_list_files["map-country-code@v2"].key == "tilotech/tilores-reflists/map-country-code-v2.json"
-    error_message = "A list version must be read from <list>-v<N>.json."
+    condition     = data.aws_s3_object.ref_list_files["map-country-code@v3"].key == "tilotech/tilores-reflists/v0/map-country-code.v3.json" && data.aws_s3_object.ref_list_files["map-country-code@v2"].key == "tilotech/tilores-reflists/v0/map-country-code.v2.json"
+    error_message = "A list version must be read from v0/<list>.v<N>.json."
   }
 
   assert {
@@ -175,7 +175,7 @@ run "list_versions_releases_and_duplicates_in_one_config" {
   }
 
   assert {
-    condition = endswith(local_sensitive_file.ref_list_files["map-country-code@v2"].filename, "/map-country-code-v2.json") && alltrue([
+    condition = endswith(local_sensitive_file.ref_list_files["map-country-code@v2"].filename, "/v0/map-country-code.v2.json") && alltrue([
       for version in ["v0-3-1", "latest", "v0", "v1-fix"] :
       endswith(local_sensitive_file.ref_list_files["map-country-code@${version}"].filename, "/${version}/map-country-code.json")
     ])

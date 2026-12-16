@@ -8,17 +8,18 @@ locals {
   // list at several versions, and may pin one version twice: each distinct
   // reference is fetched once.
   //
-  // A list version ("v1", "v2", ...) names one file, <filename>-<version>.json:
-  // tilores-reflists never changes a published version. Any other version (a
-  // release such as "v0-3-1", "latest" or a branch) names a directory holding
-  // a whole release: <version>/<filename>.json. The go-etm loader reads the
-  // layer with the same rule.
+  // A list version ("v1", "v2", ...) names one file in the directory of the major
+  // release, v0/<filename>.<version>.json: tilores-reflists never changes a
+  // published version. Any other version (a release such as "v0-3-1", "latest"
+  // or a branch) names a directory holding a whole release:
+  // <version>/<filename>.json. The go-etm loader reads the layer with the same
+  // rule.
   parsed_refs = {
     for ext in toset(coalesce(var.external_reflists, [])) : ext => {
       filename = split("@", ext)[0]
       version  = split("@", ext)[1]
       path = (can(regex("^v[1-9][0-9]*$", split("@", ext)[1]))
-        ? format("%s-%s.json", split("@", ext)[0], split("@", ext)[1])
+        ? format("v0/%s.%s.json", split("@", ext)[0], split("@", ext)[1])
         : format("%s/%s.json", split("@", ext)[1], split("@", ext)[0])
       )
     }
